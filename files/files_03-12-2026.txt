@@ -1,0 +1,41 @@
+1. introduction to file handling:
+
+   1ans. no the local array cannot be recovered when the program ends.
+   2nas. yes another program can read the file information.
+   3ans. no we also can rewrite data or delete data.
+   4ans. yes.
+
+2. file pointers and the basic sequence
+   1ans. append "a+"
+   2ans. fail to execute 
+   3ans. a+
+   4ans. it over writes the data 
+   5ans. no w is for only write
+
+3. writing to files
+   1ans. fprintf() works according to the function given and printf() is used to print in terminal
+   2ans. fp is a variable which points to the file, to add to the file opened by fp we need to pass fp.
+   3ans. the printing will be print 3 times
+   4ans. 9
+   5ans. when a file is opened it should be closed manually so fclose() is used. if not closed it still executes, but there is a problem if there are multiple files.
+
+4. reading from files
+
+   1ans. we do not use '&' to specify address of a string.
+   2ans. to know whether the user entered 3 values which are name, marks and roll no.
+   3ans. it does not enter the while loop.
+   4ans. no, to read the whole line we need to use %[^\n] to readd with spaces.
+   5ans. %29s reads a string with 30 elements since it starts from 0.
+
+5. append mode
+   1ans. yes. the existing file must be rechecked to not repeat the values by adding the condition to read and write if not in the file.
+
+
+7. update modes and file position
+   1. HIMPUTER 
+
+8. a+ reads and appends
+  7. binary files
+     1ans. to know the type to enter
+     2ans. to write in the specified address of the number.
+     4ans. returns the specified element in that address

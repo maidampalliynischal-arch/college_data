@@ -1,0 +1,396 @@
+SECTION A - ANALYZE THE CODE
+A1. Trace table (first loop)
+ i | tokens[i] | freq updated | new value
+ 0 |     2     |   freq[2]    |    1
+ 1 |     5     |   freq[5]    |    1
+ 2 |     2     |   freq[2]    |    2
+ 3 |     1     |   freq[1]    |    1
+ 4 |     5     |   freq[5]    |    2
+ 5 |     3     |   freq[3]    |    1
+ 6 |     2     |   freq[2]    |    3
+ 7 |     4     |   freq[4]    |    1
+
+A2. Frequency array
+ freq = {0, 1, 3, 1, 1, 2, 0}
+ Index = zone code, value = number of tokens for that zone.
+
+A3. Trace of selected
+ i=0: freq 0, skipped        -> selected = -1
+ i=1: selected == -1         -> selected = 1
+ i=2: 3 > freq[1]=1          -> selected = 2
+ i=3: 1 > 3 false            -> selected = 2
+ i=4: 1 > 3 false            -> selected = 2
+ i=5: 2 > 3 false            -> selected = 2
+ i=6: freq 0, skipped        -> selected = 2
+ Output: 2
+
+A4. Effect of >=
+ Later zones with a tied frequency replace the current one, so the last tied
+ zone is chosen. It differs only when two or more zones share the maximum
+ (e.g. {2,5,2,5}: > gives 2, >= gives 5). Here the maximum is unique, so
+ the output stays 2.
+
+A5. Why loop runs n times
+ Only the first n positions hold real tokens; positions 8-13 are unused zeros.
+ If counted, freq[0] would become 6, selected would become 0 (wrong output),
+ and the 4-per-zone limit would be broken.
+
+ SECTION B - DEBUG THE CODE 
+B1. After first deletion (i=1)
+ {6, 2, 5, 2, 3, 6}, n = 6. The second 2 (from position 2) moves into position 1.
+
+B2. Skipped element
+ After the deletion, i++ moves past position 1, which now holds the next 2,
+ so it is never checked.
+
+B3. Final result
+ Final tokens = {6, 2, 5, 3, 6}, n = 5, freq[2] = 1.
+ Claim is FALSE - a 2 remains. Correct: {6, 5, 3, 6}, n = 4, freq[2] = 0.
+
+B4. Corrected code (no extra array)
+ for (int i = 0; i < n; ) {
+     if (tokens[i] == cancel) {
+         for (int j = i; j < n - 1; j++)
+             tokens[j] = tokens[j + 1];
+         n--;
+         freq[cancel]--;          /* do not advance i */
+     } else {
+         i++;
+     }
+ }
+
+B5. Copy-only-retained approach
+ int w = 0;
+ for (int r = 0; r < n; r++)
+     if (tokens[r] != cancel)
+         tokens[w++] = tokens[r];
+ freq[cancel] -= (n - w);
+ n = w;
+ Each kept token is copied once (O(n)); shifting re-moves the tail for every
+ deletion (11 assignments here vs 4).
+
+SECTION C - PROGRAMMING CHALLENGE
+
+
+C2. Test sequence output (Freq order = zones 0..6)
+
+ Initial : 2 5 2 1 5 3 2 4          | 0,1,3,1,1,2,0 | n=8 | free=6
+ Op1 Register zone 6 at pos 1: ACCEPTED
+         2 6 5 2 1 5 3 2 4          | 0,1,3,1,1,2,1 | n=9 | free=5
+ Op2 Cancel token at pos 4: ACCEPTED
+         2 6 5 2 5 3 2 4            | 0,0,3,1,1,2,1 | n=8 | free=6
+ Op3 Register zone 2 at pos 0: ACCEPTED
+         2 2 6 5 2 5 3 2 4          | 0,0,4,1,1,2,1 | n=9 | free=5
+ Op4 Register zone 2 at pos 2: REJECTED (zone 2 already has 4)
+         2 2 6 5 2 5 3 2 4          | 0,0,4,1,1,2,1 | n=9 | free=5
+ Op5 Cancel all zone 5: ACCEPTED
+         2 2 6 2 3 2 4              | 0,0,4,1,1,0,1 | n=7 | free=7
+ Op6 Register zone 3 at end: ACCEPTED
+         2 2 6 2 3 2 4 3            | 0,0,4,2,1,0,1 | n=8 | free=6
+
+SECTION D - LOGICAL THINKING
+D1. Insert at position 2 in 9 elements: 7 elements move (positions 2-8).
+    Insert at position 9: 0 elements move.
+
+D2. Frequency would be higher than the real count if the insertion is then
+    rejected - freq total != n, wrong statistics, and the zone may be wrongly
+    blocked. Validate first, update afterwards.
+
+D3. If freq[6] = 0, nothing to remove: reject immediately in O(1) without
+    scanning. Can also stop early once all freq[zone] tokens are removed.
+
+D4. Deleting shifts later elements into the current index; if the index then
+    increments, that element is skipped (consecutive equal tokens).
+
+D5. Consistency check:
+    - freq[0] + ... + freq[6] must equal n
+    - each freq[z] must match a recount of the array and be <= 4
+    - 0 <= n <= 14 and every token in 0..6
+
+    int consistent(int tokens[], int n, int freq[]) {
+        int count[7] = {0}, sum = 0;
+        if (n < 0 || n > 14) return 0;
+        for (int i = 0; i < n; i++) {
+            if (tokens[i] < 0 || tokens[i] > 6) return 0;
+            count[tokens[i]]++;
+        }
+        for (int z = 0; z < 7; z++) {
+            if (freq[z] != count[z] || freq[z] > 4) return 0;
+            sum += freq[z];
+        }
+        return sum == n;
+    }
+
+==============================================================================
+SAMPLE PAPER 2 - Warehouse Package Label Validation System
+==============================================================================
+
+--- SECTION A - ANALYZE THE CODE ---
+A1. Dry-run table  (label = "RmmS449-kq2")
+  i | label[i] | length | digitCount
+  0 |    R     |   1    |    0
+  1 |    m     |   2    |    0
+  2 |    m     |   3    |    0
+  3 |    S     |   4    |    0
+  4 |    4     |   5    |    1
+  5 |    4     |   6    |    2
+  6 |    9     |   7    |    3
+  7 |    -     |   8    |    3
+  8 |    k     |   9    |    3
+  9 |    q     |  10    |    3
+ 10 |    2     |  11    |    4
+
+A2. Digit frequencies: freq[2]=1, freq[4]=2, freq[9]=1 (others 0).
+    52 - 48 = 4, which is the array index.
+
+A3. groups = number of runs of identical adjacent characters, counted once
+    per run. Contributing groups: "mm" (i=2) and "44" (i=5). groups = 2.
+
+A4. i > 0 prevents reading label[-1]. i == 1 prevents reading label[i-2] =
+    label[-1]; a pair at positions 0-1 is automatically a new group.
+    Both avoid out-of-bounds access.
+
+A5. RmmmS449-kq2: groups stay 2 (mmm, 44) but characters to remove rise
+    from 2 to 3. Groups count runs; removals = sum of (run length - 1).
+
+--- SECTION B - DEBUG THE CODE ---
+B1. First four iterations
+ Iter | read | write | compared               | action               | string
+  1   |  1   |  1    | 'm' vs label[1]='m' eq | none                 | RmmS449-kq2
+  2   |  2   |  1    | 'm' vs label[1]='m' eq | none                 | RmmS449-kq2
+  3   |  3   |  1    | 'S' vs label[1]='m'    | label[1]='S', write=2| RSmS449-kq2
+  4   |  4   |  2    | '4' vs label[2]='m'    | label[2]='4', write=3| RS4S449-kq2
+
+B2. label[write] is the next slot to fill, not the last kept character.
+    Compare with label[write - 1]. (Faulty code prints RS449-kq2q.)
+
+B3. The terminator must be label[write]. label[write + 1] = 0 leaves one extra
+    stale character in the string (the extra 'q') and may write past the end.
+
+B4. Corrected code
+ int read = 1, write = 1;
+ while (label[read] != 0) {
+     if (label[read] != label[write - 1]) {
+         label[write] = label[read];
+         write++;
+     }
+     read++;
+ }
+ label[write] = 0;
+ Output: RmS49-kq2
+
+B5. Removing duplicates does not fix a wrong first character, hyphen problems
+    or invalid characters, and can create new errors (length < 9, too few
+    letters/digits). E.g. SaD555u-K9 -> SaD5u-K9 (length 8, only 2 digits).
+
+--- SECTION C - PROGRAMMING CHALLENGE ---
+C1. Complete program
+
+#include <stdio.h>
+
+#define MAXLEN 64
+
+int readLine(char s[], int max) {
+    int c, i = 0;
+    while ((c = getchar()) != '\n' && c != EOF) {
+        if (i < max - 1) s[i++] = (char)c;
+    }
+    s[i] = 0;
+    return (i > 0 || c != EOF);
+}
+
+typedef struct {
+    int length, upper, lower, digits, hyphens, pairs, invalid;
+    int hyphenAt;          /* index of first hyphen, -1 if none */
+    int freq[10];
+} Stats;
+
+void analyze(const char s[], Stats *st) {
+    st->length = st->upper = st->lower = st->digits = 0;
+    st->hyphens = st->pairs = st->invalid = 0;
+    st->hyphenAt = -1;
+    for (int d = 0; d < 10; d++) st->freq[d] = 0;
+    for (int i = 0; s[i] != 0; i++) {
+        char c = s[i];
+        st->length++;
+        if (c >= 'A' && c <= 'Z') st->upper++;
+        else if (c >= 'a' && c <= 'z') st->lower++;
+        else if (c >= '0' && c <= '9') { st->digits++; st->freq[c - '0']++; }
+        else if (c == '-') { st->hyphens++; if (st->hyphenAt < 0) st->hyphenAt = i; }
+        else st->invalid++;
+        if (i > 0 && s[i] == s[i - 1]) st->pairs++;
+    }
+}
+
+int validate(const char s[], const Stats *st) {
+    int errors = 0;
+    if (st->length < 9 || st->length > 14) {
+        printf("    - Rule 1: length must be 9 to 14 (found %d)\n", st->length);
+        errors++;
+    }
+    if (s[0] != 'R' && s[0] != 'S') {
+        printf("    - Rule 2: first character must be R or S\n");
+        errors++;
+    }
+    if (st->upper < 2) {
+        printf("    - Rule 3: need at least 2 uppercase letters (found %d)\n", st->upper);
+        errors++;
+    }
+    if (st->lower < 2) {
+        printf("    - Rule 4: need at least 2 lowercase letters (found %d)\n", st->lower);
+        errors++;
+    }
+    if (st->digits < 3) {
+        printf("    - Rule 5: need at least 3 digits (found %d)\n", st->digits);
+        errors++;
+    }
+    if (st->hyphens != 1) {
+        printf("    - Rule 6: exactly one hyphen required (found %d)\n", st->hyphens);
+        errors++;
+    } else if (s[0] == '-' || s[st->length - 1] == '-') {
+        printf("    - Rule 6: hyphen cannot be at the beginning or end\n");
+        errors++;
+    }
+    if (st->pairs > 0) {
+        printf("    - Rule 7: %d adjacent identical pair(s) found\n", st->pairs);
+        errors++;
+    }
+    for (int d = 0; d < 10; d++) {
+        if (st->freq[d] > 2) {
+            printf("    - Rule 8: digit %d occurs %d times (max 2)\n", d, st->freq[d]);
+            errors++;
+        }
+    }
+    if (st->invalid > 0) {
+        printf("    - Rule 9: %d disallowed character(s) found\n", st->invalid);
+        errors++;
+    }
+    if (errors == 0) printf("    (no violations)\n");
+    return errors;
+}
+
+void removeAdjacentDuplicates(char s[]) {
+    if (s[0] == 0) return;
+    int write = 1;
+    for (int read = 1; s[read] != 0; read++) {
+        if (s[read] != s[write - 1]) s[write++] = s[read];
+    }
+    s[write] = 0;
+}
+
+void printStats(const Stats *st) {
+    printf("  Length=%d  Upper=%d  Lower=%d  Digits=%d  Hyphens=%d  AdjacentPairs=%d\n",
+           st->length, st->upper, st->lower, st->digits, st->hyphens, st->pairs);
+    printf("  Digit frequencies: ");
+    for (int d = 0; d < 10; d++) printf("%d:%d ", d, st->freq[d]);
+    printf("\n");
+}
+
+int main(void) {
+    char label[MAXLEN];
+    int tc = 0;
+    while (readLine(label, MAXLEN)) {
+        Stats st;
+        tc++;
+        printf("=== Test Case %d ===\n", tc);
+        printf("  Original label: \"%s\"\n", label);
+        analyze(label, &st);
+        printStats(&st);
+        printf("  Validation errors in original label:\n");
+        validate(label, &st);
+        removeAdjacentDuplicates(label);
+        printf("  Corrected label: \"%s\"\n", label);
+        analyze(label, &st);
+        printStats(&st);
+        printf("  Validation errors remaining after correction:\n");
+        int e = validate(label, &st);
+        printf("  Final status: %s\n\n", e == 0 ? "VALID" : "INVALID");
+    }
+    return 0;
+}
+
+C2. Test results for all six labels
+
+=== Test Case 1 ===
+  Original label: "RaB25q7-M8"
+  Length=10  Upper=3  Lower=2  Digits=4  Hyphens=1  AdjacentPairs=0
+  Digit frequencies: 0:0 1:0 2:1 3:0 4:0 5:1 6:0 7:1 8:1 9:0 
+  Validation errors in original label:
+    (no violations)
+  Corrected label: "RaB25q7-M8"
+  Length=10  Upper=3  Lower=2  Digits=4  Hyphens=1  AdjacentPairs=0
+  Digit frequencies: 0:0 1:0 2:1 3:0 4:0 5:1 6:0 7:1 8:1 9:0 
+  Validation errors remaining after correction:
+    (no violations)
+  Final status: VALID
+
+=== Test Case 2 ===
+  Original label: "RmmS449-kq2"
+  Length=11  Upper=2  Lower=4  Digits=4  Hyphens=1  AdjacentPairs=2
+  Digit frequencies: 0:0 1:0 2:1 3:0 4:2 5:0 6:0 7:0 8:0 9:1 
+  Validation errors in original label:
+    - Rule 7: 2 adjacent identical pair(s) found
+  Corrected label: "RmS49-kq2"
+  Length=9  Upper=2  Lower=3  Digits=3  Hyphens=1  AdjacentPairs=0
+  Digit frequencies: 0:0 1:0 2:1 3:0 4:1 5:0 6:0 7:0 8:0 9:1 
+  Validation errors remaining after correction:
+    (no violations)
+  Final status: VALID
+
+=== Test Case 3 ===
+  Original label: "SaD555u-K9"
+  Length=10  Upper=3  Lower=2  Digits=4  Hyphens=1  AdjacentPairs=2
+  Digit frequencies: 0:0 1:0 2:0 3:0 4:0 5:3 6:0 7:0 8:0 9:1 
+  Validation errors in original label:
+    - Rule 7: 2 adjacent identical pair(s) found
+    - Rule 8: digit 5 occurs 3 times (max 2)
+  Corrected label: "SaD5u-K9"
+  Length=8  Upper=3  Lower=2  Digits=2  Hyphens=1  AdjacentPairs=0
+  Digit frequencies: 0:0 1:0 2:0 3:0 4:0 5:1 6:0 7:0 8:0 9:1 
+  Validation errors remaining after correction:
+    - Rule 1: length must be 9 to 14 (found 8)
+    - Rule 5: need at least 3 digits (found 2)
+  Final status: INVALID
+
+=== Test Case 4 ===
+  Original label: "RAB20m--q7"
+  Length=10  Upper=3  Lower=2  Digits=3  Hyphens=2  AdjacentPairs=1
+  Digit frequencies: 0:1 1:0 2:1 3:0 4:0 5:0 6:0 7:1 8:0 9:0 
+  Validation errors in original label:
+    - Rule 6: exactly one hyphen required (found 2)
+    - Rule 7: 1 adjacent identical pair(s) found
+  Corrected label: "RAB20m-q7"
+  Length=9  Upper=3  Lower=2  Digits=3  Hyphens=1  AdjacentPairs=0
+  Digit frequencies: 0:1 1:0 2:1 3:0 4:0 5:0 6:0 7:1 8:0 9:0 
+  Validation errors remaining after correction:
+    (no violations)
+  Final status: VALID
+
+=== Test Case 5 ===
+  Original label: "RaB25q7%M8"
+  Length=10  Upper=3  Lower=2  Digits=4  Hyphens=0  AdjacentPairs=0
+  Digit frequencies: 0:0 1:0 2:1 3:0 4:0 5:1 6:0 7:1 8:1 9:0 
+  Validation errors in original label:
+    - Rule 6: exactly one hyphen required (found 0)
+    - Rule 9: 1 disallowed character(s) found
+  Corrected label: "RaB25q7%M8"
+  Length=10  Upper=3  Lower=2  Digits=4  Hyphens=0  AdjacentPairs=0
+  Digit frequencies: 0:0 1:0 2:1 3:0 4:0 5:1 6:0 7:1 8:1 9:0 
+  Validation errors remaining after correction:
+    - Rule 6: exactly one hyphen required (found 0)
+    - Rule 9: 1 disallowed character(s) found
+  Final status: INVALID
+
+=== Test Case 6 ===
+  Original label: "RaB 25q7-M8"
+  Length=11  Upper=3  Lower=2  Digits=4  Hyphens=1  AdjacentPairs=0
+  Digit frequencies: 0:0 1:0 2:1 3:0 4:0 5:1 6:0 7:1 8:1 9:0 
+  Validation errors in original label:
+    - Rule 9: 1 disallowed character(s) found
+  Corrected label: "RaB 25q7-M8"
+  Length=11  Upper=3  Lower=2  Digits=4  Hyphens=1  AdjacentPairs=0
+  Digit frequencies: 0:0 1:0 2:1 3:0 4:0 5:1 6:0 7:1 8:1 9:0 
+  Validation errors remaining after correction:
+    - Rule 9: 1 disallowed character(s) found
+  Final status: INVALID
+

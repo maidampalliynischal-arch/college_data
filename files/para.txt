@@ -1,0 +1,8 @@
+Night vision is the ability to see in low-light or dark conditions, either naturally through your eyes or with a night-vision device that amplifies weak light or detects infrared and heat.
+
+How It Works
+
+• Natural night vision: Your pupils widen and light-sensitive rod cells in the retina take over from color-sensing cones. Full dark adaptation takes around 45 minutes and mainly detects brightness rather than fine color detail.
+• Image intensification: Tubes collect tiny amounts of ambient light (like moonlight, starlight, or near-infrared light), convert photons into electrons, multiply them, and project a brighter image—often green or white phosphor.
+• Digital night vision: Sensors like CMOS capture visible and near-infrared light—often paired with an infrared illuminator—and show the feed on a digital screen.
+• Thermal imaging: Sensors read heat (thermal infrared) given off by people, animals, and objects, working even in pitch darkness where there is no reflected light.
